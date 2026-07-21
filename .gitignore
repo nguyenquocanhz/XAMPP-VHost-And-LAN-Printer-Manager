@@ -1,0 +1,13 @@
+# Visual Studio & .NET Build Outputs
+[Bb]in/
+[Oo]bj/
+publish_output/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs and Temp files
+*.log
+*.tmp
