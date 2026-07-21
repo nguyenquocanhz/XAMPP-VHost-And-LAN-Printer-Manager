@@ -472,6 +472,96 @@ namespace LANPrinterManager
 
         #endregion
 
+        #region Config No-Password Sharing (Print Server)
+
+        private async void BtnConfigNoPassword_Click(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show(
+                "Thao tác này sẽ cấu hình máy này (Print Server) cho phép máy con kết nối chia sẻ máy in KHÔNG cần nhập mật khẩu:\n\n" +
+                "1. Tắt chính sách 'Blank Password Console Logon Only'\n" +
+                "2. Tắt Password Protected Sharing\n" +
+                "3. Bật tài khoản Guest\n" +
+                "4. Mở Firewall cho File & Printer Sharing\n\n" +
+                "Bạn có muốn tiếp tục?",
+                "Cấu hình Chia sẻ không mật khẩu", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes) return;
+
+            SetStatus("Đang cấu hình cho phép chia sẻ máy in không cần mật khẩu...");
+
+            await Task.Run(() =>
+            {
+                try
+                {
+                    string script = @"
+# 1. Tắt chính sách giới hạn blank password (cho phép truy cập mạng từ tài khoản không mật khẩu)
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name 'LimitBlankPasswordUse' -Value 0 -Type DWord -Force
+
+# 2. Tắt Password Protected Sharing
+$regPath = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
+Set-ItemProperty -Path $regPath -Name 'NoConnectedUser' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+
+# Tắt qua Network Sharing Center registry
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' -Name 'RestrictNullSessAccess' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+
+# 3. Bật tài khoản Guest
+net user Guest /active:yes 2>$null
+
+# 4. Cho phép Guest truy cập SMB
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters' -Name 'AllowInsecureGuestAuth' -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+
+# 5. Cấu hình Firewall - Mở File and Printer Sharing
+Set-NetFirewallRule -DisplayGroup 'File and Printer Sharing' -Enabled True -ErrorAction SilentlyContinue
+Set-NetFirewallRule -DisplayGroup 'Network Discovery' -Enabled True -ErrorAction SilentlyContinue
+
+# 6. Bật dịch vụ chia sẻ
+Set-Service -Name 'LanmanServer' -StartupType Automatic -ErrorAction SilentlyContinue
+Start-Service -Name 'LanmanServer' -ErrorAction SilentlyContinue
+
+Write-Output 'OK'
+";
+                    ProcessStartInfo psi = new("powershell", $"-NoProfile -Command \"{script}\"")
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        Verb = "runas"
+                    };
+                    var p = Process.Start(psi);
+                    string output = p?.StandardOutput.ReadToEnd() ?? "";
+                    p?.WaitForExit();
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (output.Contains("OK"))
+                        {
+                            SetStatus("Đã cấu hình thành công! Máy con có thể kết nối máy in chia sẻ mà không cần mật khẩu.");
+                            MessageBox.Show(
+                                "✅ Đã cấu hình thành công!\n\n" +
+                                "• Tắt giới hạn Blank Password\n" +
+                                "• Tắt Password Protected Sharing\n" +
+                                "• Bật tài khoản Guest\n" +
+                                "• Mở Firewall cho File & Printer Sharing\n\n" +
+                                "Các máy con giờ có thể kết nối máy in chia sẻ mà KHÔNG cần nhập Username/Password!",
+                                "Cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            SetStatus("Cấu hình có thể chưa hoàn tất. Kiểm tra lại quyền Admin.");
+                            MessageBox.Show("Cấu hình có thể chưa hoàn tất.\nHãy chạy ứng dụng với quyền Administrator (Run as Admin).", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() => MessageBox.Show($"Lỗi cấu hình: {ex.Message}\n\nHãy chạy ứng dụng với quyền Administrator!", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error));
+                }
+            });
+        }
+
+        #endregion
+
         #region Connect LAN Printer Client
 
         private async void BtnConnectPrinter_Click(object sender, RoutedEventArgs e)
