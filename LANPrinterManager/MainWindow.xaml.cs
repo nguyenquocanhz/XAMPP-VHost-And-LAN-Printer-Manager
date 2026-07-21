@@ -428,7 +428,7 @@ namespace LANPrinterManager
                 try
                 {
                     string escShare = EscapePs(shareName);
-                    string printerName = $"{shareName} (Máy LAN {serverIp})";
+                    string printerName = $"{shareName} ({serverIp})";
 
                     string script = $@"
                         try {{
@@ -773,7 +773,7 @@ namespace LANPrinterManager
                         try
                         {
                             string escShare = EscapePs(printer.ShareName);
-                            string printerName = $"{printer.ShareName} (Máy LAN {printer.IPAddress})";
+                            string printerName = $"{printer.ShareName} ({printer.IPAddress})";
 
                             string script = $@"
                                 try {{
