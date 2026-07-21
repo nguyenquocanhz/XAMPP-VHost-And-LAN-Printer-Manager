@@ -428,8 +428,20 @@ namespace LANPrinterManager
                 try
                 {
                     string escShare = EscapePs(shareName);
-                    string setDef = setDefCheck ? "; $p = Get-WmiObject Win32_Printer | Where-Object { $_.Name -like '*" + escShare + "*' }; if ($p) { $p.SetDefaultPrinter() }" : "";
-                    string script = $"Add-Printer -ConnectionName '{uncPath}'" + setDef;
+                    string printerName = $"{shareName} (Máy LAN {serverIp})";
+
+                    string script = $@"
+                        try {{
+                            Add-Printer -ConnectionName '{uncPath}' -ErrorAction Stop
+                        }} catch {{
+                            Add-PrinterPort -Name '{uncPath}' -ErrorAction SilentlyContinue
+                            Add-Printer -Name '{printerName}' -DriverName 'Generic / Text Only' -PortName '{uncPath}' -ErrorAction SilentlyContinue
+                        }}
+                    ";
+                    if (setDefCheck)
+                    {
+                        script += $"; $p = Get-WmiObject Win32_Printer | Where-Object {{ $_.Name -like '*{escShare}*' -or $_.PortName -eq '{uncPath}' }}; if ($p) {{ $p.SetDefaultPrinter() }}";
+                    }
 
                     ProcessStartInfo psi = new("powershell", $"-NoProfile -Command \"{script}\"") { CreateNoWindow = true, UseShellExecute = false };
                     var p = Process.Start(psi);
@@ -740,7 +752,7 @@ namespace LANPrinterManager
             }
         }
 
-        private void BtnConnectDiscoveredPrinter_Click(object sender, RoutedEventArgs e)
+        private async void BtnConnectDiscoveredPrinter_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.DataContext is DiscoveredPrinterModel printer)
             {
@@ -749,9 +761,51 @@ namespace LANPrinterManager
                 {
                     TxtConnectShareName.Text = printer.ShareName;
                 }
-
                 TxtDirectPrinterIP.Text = printer.IPAddress;
-                MessageBox.Show($"Đã tự động nạp IP '{printer.IPAddress}' và Tên Share '{printer.ShareName}' vào Tab Kết nối Máy in!\n\nNhấp 'KẾT NỐI MÁY IN CHIA SẺ' để hoàn tất!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                if (!string.IsNullOrEmpty(printer.ShareName) && printer.ShareName != "SMB Print Host (Port 445)")
+                {
+                    string uncPath = $"\\\\{printer.IPAddress}\\{printer.ShareName}";
+                    SetStatus($"Đang tự động kết nối máy in mạng '{uncPath}'...");
+
+                    await Task.Run(() =>
+                    {
+                        try
+                        {
+                            string escShare = EscapePs(printer.ShareName);
+                            string printerName = $"{printer.ShareName} (Máy LAN {printer.IPAddress})";
+
+                            string script = $@"
+                                try {{
+                                    Add-Printer -ConnectionName '{uncPath}' -ErrorAction Stop
+                                }} catch {{
+                                    Add-PrinterPort -Name '{uncPath}' -ErrorAction SilentlyContinue
+                                    Add-Printer -Name '{printerName}' -DriverName 'Generic / Text Only' -PortName '{uncPath}' -ErrorAction SilentlyContinue
+                                }}
+                                $p = Get-WmiObject Win32_Printer | Where-Object {{ $_.Name -like '*{escShare}*' -or $_.PortName -eq '{uncPath}' }}; if ($p) {{ $p.SetDefaultPrinter() }}
+                            ";
+
+                            ProcessStartInfo psi = new("powershell", $"-NoProfile -Command \"{script}\"") { CreateNoWindow = true, UseShellExecute = false };
+                            var p = Process.Start(psi);
+                            p?.WaitForExit();
+
+                            Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show($"Đã tự động kết nối và nạp máy in '{uncPath}' vào hệ thống Windows thành công!", "Hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+                                SetStatus($"Đã kết nối máy in '{uncPath}'.");
+                                RefreshPrintersListAsync();
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            Dispatcher.Invoke(() => MessageBox.Show($"Lỗi kết nối máy in: {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error));
+                        }
+                    });
+                }
+                else
+                {
+                    MessageBox.Show($"Đã nạp IP '{printer.IPAddress}' vào Tab 'Kết nối Máy in'. Vui lòng chọn Tab 2 để tạo cổng TCP/IP!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
             }
         }
 
