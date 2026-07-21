@@ -264,7 +264,18 @@
                                 <TextBox x:Name="TxtConnectIP" Padding="10,8" Margin="0,0,0,12" Text="192.168.100.10"/>
 
                                 <TextBlock Text="Tên Máy in Chia sẻ (Share Name):" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,0,4"/>
-                                <TextBox x:Name="TxtConnectShareName" Padding="10,8" Margin="0,0,0,16" Text="Canon_LBP2900_Share"/>
+                                <TextBox x:Name="TxtConnectShareName" Padding="10,8" Margin="0,0,0,12" Text="Canon_LBP2900_Share"/>
+
+                                <Border Background="#1E293B" CornerRadius="6" Padding="10,8" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="🔐 Credential Tự động (Tài khoản máy chủ chứa máy in)" FontWeight="SemiBold" Foreground="#FBBF24" FontSize="12" Margin="0,0,0,8"/>
+                                        <TextBlock Text="Username (VD: admin, ACER, DOMAIN\user):" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,0,0,3"/>
+                                        <TextBox x:Name="TxtCredentialUser" Padding="8,6" Margin="0,0,0,8" Text=""/>
+                                        <TextBlock Text="Password:" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,0,0,3"/>
+                                        <PasswordBox x:Name="TxtCredentialPass" Padding="8,6" Margin="0,0,0,4"/>
+                                        <CheckBox x:Name="ChkSaveCredential" Content="Lưu Credential vĩnh viễn vào Windows Credential Manager" IsChecked="True" Foreground="{StaticResource TextSecondary}" FontSize="11"/>
+                                    </StackPanel>
+                                </Border>
 
                                 <CheckBox x:Name="ChkSetDefault" Content="Tự động đặt làm Máy in mặc định" IsChecked="True" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,16"/>
 

@@ -479,6 +479,9 @@ namespace LANPrinterManager
             string serverIp = TxtConnectIP.Text.Trim();
             string shareName = TxtConnectShareName.Text.Trim();
             bool setDefCheck = ChkSetDefault.IsChecked == true;
+            string credUser = TxtCredentialUser.Text.Trim();
+            string credPass = TxtCredentialPass.Password.Trim();
+            bool saveCredential = ChkSaveCredential.IsChecked == true;
 
             if (string.IsNullOrEmpty(serverIp) || string.IsNullOrEmpty(shareName))
             {
@@ -493,6 +496,23 @@ namespace LANPrinterManager
             {
                 try
                 {
+                    // Bước 1: Lưu Credential vào Windows Credential Manager
+                    if (!string.IsNullOrEmpty(credUser) && !string.IsNullOrEmpty(credPass))
+                    {
+                        string persistFlag = saveCredential ? "/persistent:yes" : "/persistent:no";
+                        string cmdkeyArgs = $"/add:{serverIp} /user:{credUser} /pass:{credPass} {persistFlag}";
+                        ProcessStartInfo cmdkeyPsi = new("cmdkey", cmdkeyArgs) { CreateNoWindow = true, UseShellExecute = false };
+                        var cmdkeyProc = Process.Start(cmdkeyPsi);
+                        cmdkeyProc?.WaitForExit();
+
+                        // Kết nối SMB trước để xác thực
+                        string netUseArgs = $"/c net use \\\\{serverIp}\\IPC$ /user:{credUser} {credPass} /persistent:no";
+                        ProcessStartInfo netUsePsi = new("cmd.exe", netUseArgs) { CreateNoWindow = true, UseShellExecute = false };
+                        var netUseProc = Process.Start(netUsePsi);
+                        netUseProc?.WaitForExit();
+                    }
+
+                    // Bước 2: Kết nối máy in
                     string escShare = EscapePs(shareName);
                     string printerName = $"{shareName} ({serverIp})";
 
