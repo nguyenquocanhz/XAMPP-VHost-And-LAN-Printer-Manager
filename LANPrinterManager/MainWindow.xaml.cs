@@ -341,6 +341,72 @@ namespace LANPrinterManager
             }
         }
 
+        private async void BtnPrintPdfTest_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is PrinterModel printer)
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "Chọn File PDF để In thử",
+                    Filter = "PDF Files (*.pdf)|*.pdf|All Files (*.*)|*.*",
+                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads"
+                };
+
+                if (dlg.ShowDialog() != true) return;
+
+                string pdfPath = dlg.FileName;
+                string escPrinter = EscapePs(printer.Name);
+                SetStatus($"Đang gửi file PDF '{System.IO.Path.GetFileName(pdfPath)}' tới máy in '{printer.Name}'...");
+
+                await Task.Run(() =>
+                {
+                    try
+                    {
+                        // Tìm đường dẫn Edge hoặc Chrome
+                        string browserPath = "";
+                        string[] candidates = new[]
+                        {
+                            @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                            @"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                            @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                            @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+                        };
+                        foreach (var c in candidates)
+                        {
+                            if (System.IO.File.Exists(c)) { browserPath = c; break; }
+                        }
+
+                        if (string.IsNullOrEmpty(browserPath))
+                        {
+                            // Fallback: dùng PowerShell Out-Printer với nội dung text
+                            string script = $"Get-Content '{pdfPath}' | Out-Printer -Name '{escPrinter}'";
+                            ProcessStartInfo psi2 = new("powershell", $"-NoProfile -Command \"{script}\"") { CreateNoWindow = true, UseShellExecute = false };
+                            var p2 = Process.Start(psi2);
+                            p2?.WaitForExit();
+                        }
+                        else
+                        {
+                            // In PDF qua trình duyệt headless (không mở cửa sổ)
+                            string args = $"--headless --disable-gpu --print-to-printer=\"{printer.Name}\" \"{pdfPath}\"";
+                            ProcessStartInfo psi = new(browserPath, args) { CreateNoWindow = true, UseShellExecute = false };
+                            var p = Process.Start(psi);
+                            p?.WaitForExit(15000);
+                        }
+
+                        Dispatcher.Invoke(() =>
+                        {
+                            SetStatus($"Đã gửi file PDF tới máy in '{printer.Name}' thành công.");
+                            MessageBox.Show($"Đã gửi file PDF '{System.IO.Path.GetFileName(pdfPath)}' tới máy in '{printer.Name}' thành công!", "In PDF", MessageBoxButton.OK, MessageBoxImage.Information);
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Dispatcher.Invoke(() => MessageBox.Show($"Lỗi in PDF: {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error));
+                    }
+                });
+            }
+        }
+
         private async void BtnClearQueue_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.DataContext is PrinterModel printer)

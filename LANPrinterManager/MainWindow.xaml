@@ -228,9 +228,10 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
-                                                <Button Content="🔄 Toggle Share" Click="BtnToggleShare_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="{StaticResource PrimaryGradient}"/>
+                                                 <Button Content="🔄 Toggle Share" Click="BtnToggleShare_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="{StaticResource PrimaryGradient}"/>
                                                 <Button Content="⭐ Đặt mặc định" Click="BtnSetDefault_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="#166534" Foreground="#4ADE80"/>
-                                                <Button Content="📄 In thử" Click="BtnTestPrint_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="#262D3D"/>
+                                                <Button Content="📄 In thử Text" Click="BtnTestPrint_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="#262D3D"/>
+                                                <Button Content="🏷️ In thử PDF Tem" Click="BtnPrintPdfTest_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="#0284C7" Foreground="#FFFFFF"/>
                                                 <Button Content="🗑️ Clear Queue" Click="BtnClearQueue_Click" Padding="6,3" Margin="0,0,3,0" FontSize="11" Background="#7F1D1D" Foreground="#FCA5A5"/>
                                                 <Button Content="❌ Gỡ máy in" Click="BtnRemovePrinter_Click" Padding="6,3" FontSize="11" Background="#991B1B" Foreground="#FFFFFF"/>
                                             </StackPanel>
